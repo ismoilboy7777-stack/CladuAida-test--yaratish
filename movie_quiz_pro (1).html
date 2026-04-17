@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🎬 Movie Quiz Pro</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --p1:#a855f7;--p2:#7c3aed;--p3:#6d28d9;
+  --neon:#e879f9;--neon2:#38bdf8;--neon3:#fb7185;
+  --glass:rgba(255,255,255,0.07);--glass2:rgba(255,255,255,0.12);
+  --border:rgba(168,85,247,0.35);
+  --correct:#10b981;--wrong:#f43f5e;
+}
+html,body{min-height:100vh;font-family:'Segoe UI',system-ui,sans-serif;overflow-x:hidden;background:#0d0618;color:#f1e8ff}
+
+/* ── ANIMATED BACKGROUND ── */
+.bg{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.orb{position:absolute;border-radius:50%;filter:blur(80px);opacity:.3;animation:orbF 14s ease-in-out infinite}
+.o1{width:550px;height:550px;background:radial-gradient(circle,#7c3aed,transparent);top:-200px;left:-120px;animation-delay:0s}
+.o2{width:400px;height:400px;background:radial-gradient(circle,#e879f9,transparent);bottom:-80px;right:-60px;animation-delay:-5s}
+.o3{width:320px;height:320px;background:radial-gradient(circle,#38bdf8,transparent);top:40%;left:35%;animation-delay:-9s}
+.o4{width:260px;height:260px;background:radial-gradient(circle,#fb7185,transparent);top:20%;right:10%;animation-delay:-3s}
+@keyframes orbF{0%,100%{transform:translate(0,0)scale(1)}33%{transform:translate(25px,-35px)scale(1.06)}66%{transform:translate(-18px,28px)scale(.94)}}
+#pts{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.pt{position:absolute;border-radius:50%;animation:ptD linear infinite;opacity:0}
+@keyframes ptD{0%{transform:translateY(100vh)scale(0);opacity:0}10%{opacity:.8}90%{opacity:.2}100%{transform:translateY(-5vh)scale(1);opacity:0}}
+
+/* ── SCREENS ── */
+.screen{position:relative;z-index:10;min-height:100vh;display:none;align-items:center;justify-content:center;padding:1rem;flex-direction:column}
+.screen.on{display:flex}
+
+/* ── GLASS CARD ── */
+.gc{background:var(--glass);backdrop-filter:blur(22px);border:1px solid var(--border);border-radius:26px;padding:2.5rem;width:100%;max-width:500px;box-shadow:0 0 70px rgba(168,85,247,.14),inset 0 1px 0 rgba(255,255,255,.09)}
+
+/* ── TITLES ── */
+.glow-title{font-size:2rem;font-weight:900;text-align:center;background:linear-gradient(135deg,#e879f9,#a855f7,#38bdf8);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:.3rem}
+.subtitle{text-align:center;color:rgba(241,232,255,.45);font-size:.85rem;margin-bottom:2rem}
+
+/* ── LANG BUTTONS ── */
+.lang-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:1.5rem}
+.lbtn{padding:18px 8px;border-radius:18px;border:1.5px solid var(--border);background:var(--glass);cursor:pointer;text-align:center;font-family:inherit;transition:all .22s;position:relative;overflow:hidden}
+.lbtn::after{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(168,85,247,.2),rgba(232,121,249,.08));opacity:0;transition:opacity .22s}
+.lbtn:hover::after,.lbtn.sel::after{opacity:1}
+.lbtn.sel{border-color:var(--neon);box-shadow:0 0 22px rgba(232,121,249,.4)}
+.lbtn-flag{font-size:2rem;display:block;margin-bottom:5px}
+.lbtn-name{font-size:.82rem;font-weight:700;color:#e9d5ff;display:block}
+.lbtn-nat{font-size:.68rem;color:rgba(233,213,255,.45);display:block}
+
+/* ── GENERIC BUTTONS ── */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:13px 22px;border-radius:14px;border:none;font-size:.95rem;font-weight:700;cursor:pointer;font-family:inherit;transition:all .22s;letter-spacing:.3px}
+.btn-primary{background:linear-gradient(135deg,#7c3aed,#a855f7,#e879f9);color:#fff;box-shadow:0 0 28px rgba(168,85,247,.35);width:100%}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 0 50px rgba(232,121,249,.55)}
+.btn-primary:disabled{opacity:.35;cursor:not-allowed;transform:none}
+.btn-secondary{background:var(--glass2);color:#e9d5ff;border:1.5px solid var(--border);flex:1}
+.btn-secondary:hover{border-color:var(--neon);box-shadow:0 0 16px rgba(232,121,249,.25)}
+.btn-cert{background:linear-gradient(135deg,#0ea5e9,#38bdf8);color:#fff;box-shadow:0 0 22px rgba(56,189,248,.3);width:100%}
+.btn-cert:hover{transform:translateY(-2px);box-shadow:0 0 40px rgba(56,189,248,.5)}
+
+/* ── FORM ── */
+.fgroup{margin-bottom:1.1rem}
+.fgroup label{display:block;font-size:.75rem;font-weight:600;color:rgba(233,213,255,.6);margin-bottom:5px;text-transform:uppercase;letter-spacing:.5px}
+.fgroup input{width:100%;padding:12px 15px;border-radius:12px;border:1.5px solid var(--border);background:rgba(255,255,255,.05);color:#f1e8ff;font-size:.95rem;font-family:inherit;outline:none;transition:all .2s}
+.fgroup input::placeholder{color:rgba(241,232,255,.28)}
+.fgroup input:focus{border-color:var(--neon);box-shadow:0 0 18px rgba(232,121,249,.18);background:rgba(255,255,255,.08)}
+
+/* ── QUIZ SCREEN ── */
+#qScreen{align-items:stretch;padding:1rem}
+.qwrap{max-width:720px;width:100%;margin:0 auto}
+
+.topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:.9rem;flex-wrap:wrap;gap:8px}
+.brand{display:flex;align-items:center;gap:10px}
+.brand-ico{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,#7c3aed,#e879f9);display:flex;align-items:center;justify-content:center;font-size:1.2rem;box-shadow:0 0 18px rgba(168,85,247,.4)}
+.brand-txt{font-size:.95rem;font-weight:800;background:linear-gradient(135deg,#e879f9,#a855f7);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.brand-sub{font-size:.6rem;color:rgba(233,213,255,.35)}
+.upill{display:flex;align-items:center;gap:8px;background:var(--glass2);border:1px solid var(--border);border-radius:20px;padding:6px 13px}
+.uav{width:26px;height:26px;border-radius:50%;background:linear-gradient(135deg,#7c3aed,#e879f9);display:flex;align-items:center;justify-content:center;font-size:.7rem;font-weight:800}
+.uname{font-size:.78rem;font-weight:600;color:#e9d5ff}
+
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-bottom:.9rem}
+.sbox{background:var(--glass);border:1px solid var(--border);border-radius:13px;padding:9px 6px;text-align:center}
+.sval{font-size:1.25rem;font-weight:800}
+.sv-p{background:linear-gradient(135deg,#e879f9,#a855f7);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.sv-c{background:linear-gradient(135deg,#10b981,#34d399);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.sv-w{background:linear-gradient(135deg,#f43f5e,#fb7185);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.sv-l{background:linear-gradient(135deg,#fbbf24,#f59e0b);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.slbl{font-size:.6rem;color:rgba(241,232,255,.4);margin-top:1px;text-transform:uppercase;letter-spacing:.4px}
+
+.pgcard{background:var(--glass);border:1px solid var(--border);border-radius:13px;padding:11px 15px;margin-bottom:.9rem}
+.pglbls{display:flex;justify-content:space-between;font-size:.72rem;color:rgba(241,232,255,.45);margin-bottom:6px}
+.pgtrack{height:9px;background:rgba(255,255,255,.07);border-radius:9px;overflow:hidden}
+.pgfill{height:100%;border-radius:9px;background:linear-gradient(90deg,#7c3aed,#a855f7,#e879f9);transition:width .5s cubic-bezier(.4,0,.2,1);box-shadow:0 0 10px rgba(232,121,249,.4)}
+
+/* TIMER */
+.twrap{display:flex;justify-content:center;margin-bottom:.9rem}
+.tring{position:relative;width:74px;height:74px}
+.tring svg{transform:rotate(-90deg)}
+.rbg{fill:none;stroke:rgba(168,85,247,.18);stroke-width:5}
+.rprog{fill:none;stroke-width:5;stroke-dasharray:200;stroke-dashoffset:0;stroke-linecap:round;transition:stroke-dashoffset .9s linear,stroke .3s}
+.tinner{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.tnum{font-size:1.4rem;font-weight:900;line-height:1}
+.tsec{font-size:.52rem;color:rgba(241,232,255,.35);text-transform:uppercase;letter-spacing:.5px}
+
+/* QUESTION CARD */
+.qcard{background:var(--glass);backdrop-filter:blur(20px);border:1px solid var(--border);border-radius:20px;padding:1.5rem;margin-bottom:1rem;animation:slideQ .38s cubic-bezier(.4,0,.2,1)}
+@keyframes slideQ{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+.qmeta{display:flex;align-items:center;gap:8px;margin-bottom:11px;flex-wrap:wrap}
+.qnpill{background:linear-gradient(135deg,#7c3aed,#e879f9);color:#fff;font-size:.68rem;font-weight:800;padding:4px 10px;border-radius:20px}
+.dpill{font-size:.62rem;font-weight:700;padding:3px 9px;border-radius:20px;text-transform:uppercase;letter-spacing:.4px}
+.d0{background:rgba(16,185,129,.12);color:#10b981;border:1px solid rgba(16,185,129,.28)}
+.d1{background:rgba(251,191,36,.1);color:#fbbf24;border:1px solid rgba(251,191,36,.22)}
+.d2{background:rgba(244,63,94,.1);color:#f43f5e;border:1px solid rgba(244,63,94,.22)}
+.qtxt{font-size:1.05rem;font-weight:600;color:#f1e8ff;line-height:1.55;margin-bottom:1.2rem}
+
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+@media(max-width:480px){.opts{grid-template-columns:1fr}}
+.opt{display:flex;align-items:center;gap:10px;padding:11px 14px;border-radius:13px;border:1.5px solid rgba(168,85,247,.22);background:rgba(255,255,255,.04);cursor:pointer;font-size:.88rem;color:#e9d5ff;transition:all .18s;text-align:left;width:100%;font-family:inherit;position:relative;overflow:hidden}
+.opt::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(168,85,247,.14),rgba(232,121,249,.07));opacity:0;transition:opacity .18s}
+.opt:hover:not(:disabled)::before{opacity:1}
+.opt:hover:not(:disabled){border-color:var(--p1);transform:translateY(-1px);box-shadow:0 4px 18px rgba(168,85,247,.18)}
+.olbl{min-width:27px;height:27px;border-radius:8px;background:rgba(168,85,247,.18);color:#e879f9;font-size:.72rem;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0;border:1px solid rgba(232,121,249,.18);transition:all .18s;position:relative;z-index:1}
+.opt span:last-child{position:relative;z-index:1}
+.opt.correct{border-color:#10b981;background:rgba(16,185,129,.09);box-shadow:0 0 18px rgba(16,185,129,.2)}
+.opt.correct .olbl{background:#10b981;color:#fff;border-color:#10b981}
+.opt.wrong{border-color:#f43f5e;background:rgba(244,63,94,.07)}
+.opt.wrong .olbl{background:#f43f5e;color:#fff;border-color:#f43f5e}
+.opt:disabled{cursor:default}
+.opt.correct::before,.opt.wrong::before{opacity:0!important}
+
+.tobanner{display:none;margin-top:11px;padding:10px 14px;background:rgba(251,191,36,.09);border:1px solid rgba(251,191,36,.28);border-radius:11px;font-size:.82rem;color:#fbbf24;text-align:center;font-weight:700}
+.expbox{display:none;margin-top:11px;padding:12px 15px;background:rgba(168,85,247,.07);border-left:3px solid var(--p1);border-radius:0 11px 11px 0;font-size:.8rem;color:rgba(233,213,255,.75);line-height:1.6}
+.nbtn{width:100%;padding:12px;border-radius:13px;background:linear-gradient(135deg,#7c3aed,#a855f7,#e879f9);color:#fff;border:none;font-size:.92rem;font-weight:800;cursor:pointer;display:none;margin-top:11px;font-family:inherit;transition:all .2s;box-shadow:0 0 22px rgba(168,85,247,.32)}
+.nbtn:hover{transform:translateY(-2px);box-shadow:0 0 38px rgba(232,121,249,.5)}
+
+/* ── RESULT SCREEN ── */
+#rScreen{align-items:stretch;padding:1rem}
+.rwrap{max-width:680px;width:100%;margin:0 auto}
+.rhero{background:var(--glass);backdrop-filter:blur(20px);border:1px solid var(--border);border-radius:24px;padding:2.2rem;text-align:center;margin-bottom:1rem;position:relative;overflow:hidden}
+.rhero::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(168,85,247,.1),transparent 65%)}
+.remo{font-size:3.8rem;display:block;animation:pop .6s cubic-bezier(.34,1.56,.64,1);margin-bottom:.6rem}
+@keyframes pop{from{transform:scale(0)rotate(-18deg)}to{transform:scale(1)rotate(0)}}
+.rpts{font-size:2.8rem;font-weight:900;background:linear-gradient(135deg,#e879f9,#a855f7,#38bdf8);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.rfrac{font-size:.95rem;color:rgba(233,213,255,.45);margin-top:3px}
+.rmsg{font-size:1.05rem;font-weight:700;color:#e9d5ff;margin-top:9px}
+.rusr{font-size:.8rem;color:rgba(233,213,255,.4);margin-top:4px}
+.gchip{display:inline-block;padding:5px 18px;border-radius:20px;font-size:.8rem;font-weight:700;margin-top:12px}
+.ga{background:linear-gradient(135deg,rgba(16,185,129,.18),rgba(16,185,129,.04));border:1px solid rgba(16,185,129,.38);color:#10b981}
+.gb{background:linear-gradient(135deg,rgba(56,189,248,.16),rgba(56,189,248,.04));border:1px solid rgba(56,189,248,.35);color:#38bdf8}
+.gc2{background:linear-gradient(135deg,rgba(251,191,36,.13),rgba(251,191,36,.03));border:1px solid rgba(251,191,36,.32);color:#fbbf24}
+.gd{background:linear-gradient(135deg,rgba(244,63,94,.13),rgba(244,63,94,.03));border:1px solid rgba(244,63,94,.32);color:#f43f5e}
+
+.rstats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:1rem}
+.rsbox{background:var(--glass);border:1px solid var(--border);border-radius:15px;padding:13px;text-align:center}
+.rsval{font-size:1.7rem;font-weight:900}
+.rslbl{font-size:.6rem;color:rgba(241,232,255,.38);margin-top:2px;text-transform:uppercase;letter-spacing:.4px}
+
+.raction{display:flex;gap:9px;margin-bottom:1rem;flex-wrap:wrap}
+
+/* REVIEW */
+.revwrap{background:var(--glass);border:1px solid var(--border);border-radius:18px;padding:1.4rem;display:none;margin-bottom:1rem}
+.revtitle{font-size:.95rem;font-weight:700;color:#e9d5ff;margin-bottom:1rem;display:flex;align-items:center;gap:7px}
+.ritem{padding:11px 13px;border-radius:11px;margin-bottom:7px;font-size:.78rem;line-height:1.5}
+.ri-c{background:rgba(16,185,129,.06);border:1px solid rgba(16,185,129,.18)}
+.ri-w{background:rgba(244,63,94,.06);border:1px solid rgba(244,63,94,.18)}
+.ri-t{background:rgba(251,191,36,.06);border:1px solid rgba(251,191,36,.18)}
+.riq{font-weight:700;color:#e9d5ff;margin-bottom:3px}
+.ria{color:rgba(233,213,255,.6);margin-top:2px}
+.rie{font-size:.72rem;color:rgba(233,213,255,.4);margin-top:3px}
+
+/* CERTIFICATE */
+.cert-prev{display:none;background:var(--glass);border:1px solid var(--border);border-radius:18px;padding:1.4rem;margin-bottom:1rem;text-align:center}
+.cert-inner{background:linear-gradient(135deg,rgba(124,58,237,.15),rgba(232,121,249,.08));border:2px solid rgba(168,85,247,.4);border-radius:14px;padding:1.5rem}
+.cert-title{font-size:1.3rem;font-weight:900;background:linear-gradient(135deg,#e879f9,#a855f7,#38bdf8);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:.3rem}
+.cert-sub{font-size:.7rem;color:rgba(233,213,255,.45);margin-bottom:1rem;text-transform:uppercase;letter-spacing:1px}
+.cert-name{font-size:1.5rem;font-weight:900;color:#f1e8ff;margin:.5rem 0}
+.cert-score-big{font-size:2.5rem;font-weight:900;background:linear-gradient(135deg,#fbbf24,#f59e0b);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.cert-footer{font-size:.7rem;color:rgba(233,213,255,.35);margin-top:1rem}
+
+.footer{text-align:center;padding:1.2rem;font-size:.72rem;color:rgba(241,232,255,.22);position:relative;z-index:10}
+.footer strong{color:rgba(168,85,247,.65)}
+
+/* FLASH */
+.flash{position:fixed;inset:0;z-index:999;pointer-events:none;opacity:0;transition:opacity .15s}
+.flc{background:radial-gradient(ellipse at center,rgba(16,185,129,.14),transparent)}
+.flw{background:radial-gradient(ellipse at center,rgba(244,63,94,.14),transparent)}
+
+/* AUTHOR CHIP */
+.author-chip{display:flex;align-items:center;gap:10px;margin-top:1.2rem;padding:11px 14px;background:rgba(168,85,247,.07);border:1px solid rgba(168,85,247,.2);border-radius:12px}
+.ach-av{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#7c3aed,#e879f9);display:flex;align-items:center;justify-content:center;font-size:1rem;flex-shrink:0}
+.ach-info{font-size:.75rem;color:rgba(233,213,255,.5)}
+.ach-info strong{font-size:.8rem;color:#e879f9;display:block}
+</style>
+</head>
+<body>
+
+<div class="bg"><div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div><div class="orb o4"></div></div>
+<div id="pts"></div>
+<div class="flash" id="fl"></div>
+
+<!-- LANGUAGE -->
+<div class="screen on" id="langSc">
+  <div class="gc">
+    <div style="font-size:3rem;text-align:center;margin-bottom:.4rem;animation:pop .6s cubic-bezier(.34,1.56,.64,1)">🎬</div>
+    <div class="glow-title">Movie Quiz Pro</div>
+    <div class="subtitle" id="lsub">Choose your language to begin</div>
+    <div class="lang-grid">
+      <button class="lbtn" onclick="pickL('uz')" id="lbuz"><span class="lbtn-flag">🇺🇿</span><span class="lbtn-name">O'zbek</span><span class="lbtn-nat">O'zbek tili</span></button>
+      <button class="lbtn" onclick="pickL('en')" id="lben"><span class="lbtn-flag">🇬🇧</span><span class="lbtn-name">English</span><span class="lbtn-nat">English</span></button>
+      <button class="lbtn" onclick="pickL('ru')" id="lbru"><span class="lbtn-flag">🇷🇺</span><span class="lbtn-name">Русский</span><span class="lbtn-nat">Rus tili</span></button>
+    </div>
+    <button class="btn btn-primary" id="lconf" onclick="goReg()" disabled>Continue →</button>
+  </div>
+</div>
+
+<!-- REGISTRATION -->
+<div class="screen" id="regSc">
+  <div class="gc">
+    <div style="font-size:2.5rem;text-align:center;margin-bottom:.4rem">🍿</div>
+    <div class="glow-title" id="rtitle">Registration</div>
+    <div class="subtitle" id="rsub">Enter your details to start</div>
+    <div class="fgroup"><label id="lname">Full Name</label><input id="iname" oninput="chkReg()" placeholder="Your name..."></div>
+    <div class="fgroup"><label id="lgrp">Group / Class</label><input id="igrp" oninput="chkReg()" placeholder="e.g. 10-A"></div>
+    <button class="btn btn-primary" id="rbtn" onclick="begin()" disabled><span id="rbtxt">🚀 Start Quiz</span></button>
+    <div class="author-chip"><div class="ach-av">🎬</div><div class="ach-info"><strong>Created by Ergashov Ismoiljon</strong>Movie Quiz Pro · 15 Questions</div></div>
+  </div>
+</div>
+
+<!-- QUIZ -->
+<div class="screen" id="qScreen">
+  <div class="qwrap">
+    <div class="topbar">
+      <div class="brand"><div class="brand-ico">🎬</div><div><div class="brand-txt" id="brtxt">Movies Quiz</div><div class="brand-sub">by Ergashov Ismoiljon</div></div></div>
+      <div class="upill"><div class="uav" id="uav">A</div><span class="uname" id="uname">—</span></div>
+    </div>
+    <div class="stats">
+      <div class="sbox"><div class="sval sv-p" id="lpts">0</div><div class="slbl" id="slpts">Points</div></div>
+      <div class="sbox"><div class="sval sv-c" id="lc">0</div><div class="slbl" id="slc">Correct</div></div>
+      <div class="sbox"><div class="sval sv-w" id="lw">0</div><div class="slbl" id="slw">Wrong</div></div>
+      <div class="sbox"><div class="sval sv-l" id="ll">15</div><div class="slbl" id="sll">Left</div></div>
+    </div>
+    <div class="pgcard">
+      <div class="pglbls"><span id="pgtxt">Question 1 of 15</span><span id="pgpct">0%</span></div>
+      <div class="pgtrack"><div class="pgfill" id="pgfill" style="width:0%"></div></div>
+    </div>
+    <div class="twrap">
+      <div class="tring">
+        <svg width="74" height="74" viewBox="0 0 74 74">
+          <defs><linearGradient id="tg" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#a855f7"/><stop offset="100%" stop-color="#e879f9"/></linearGradient></defs>
+          <circle class="rbg" cx="37" cy="37" r="32"/>
+          <circle class="rprog" id="tcirc" cx="37" cy="37" r="32"/>
+        </svg>
+        <div class="tinner"><span class="tnum" id="tnum">30</span><span class="tsec" id="tsec">sec</span></div>
+      </div>
+    </div>
+    <div class="qcard" id="qcard">
+      <div class="qmeta"><span class="qnpill" id="qnpill">Q1</span><span class="dpill" id="dpill">Easy</span></div>
+      <div class="qtxt" id="qtxt">Loading...</div>
+      <div class="opts" id="oArea"></div>
+      <div class="tobanner" id="toban">⏰ Time's up!</div>
+      <div class="expbox" id="expb"></div>
+      <button class="nbtn" id="nbtn" onclick="nextQ()">Next →</button>
+    </div>
+  </div>
+</div>
+
+<!-- RESULT -->
+<div class="screen" id="rScreen">
+  <div class="rwrap">
+    <div class="rhero">
+      <span class="remo" id="remo">🏆</span>
+      <div class="rpts" id="rpts">0 pts</div>
+      <div class="rfrac" id="rfrac">0 / 15</div>
+      <div class="rmsg" id="rmsg"></div>
+      <div class="rusr" id="rusr"></div>
+      <span class="gchip" id="rchip"></span>
+    </div>
+    <div class="rstats">
+      <div class="rsbox"><div class="rsval sv-c" id="rsc">0</div><div class="rslbl" id="rslc">Correct</div></div>
+      <div class="rsbox"><div class="rsval sv-w" id="rsw">0</div><div class="rslbl" id="rslw">Wrong</div></div>
+      <div class="rsbox"><div class="rsval sv-l" id="rst">0</div><div class="rslbl" id="rslt">Timed Out</div></div>
+    </div>
+    <div class="raction">
+      <button class="btn btn-secondary" onclick="togRev()" id="revtbtn"><span id="revttxt">📋 Review</span></button>
+      <button class="btn btn-secondary" onclick="togCert()" id="certtbtn"><span id="certttxt">🏆 Certificate</span></button>
+      <button class="btn btn-primary" style="flex:1" onclick="doRestart()"><span id="restxt">🔄 Play Again</span></button>
+    </div>
+    <div class="cert-prev" id="certPrev">
+      <div class="cert-inner">
+        <div style="font-size:2rem;margin-bottom:.5rem">🏆</div>
+        <div class="cert-title">Certificate of Completion</div>
+        <div class="cert-sub" id="certSub">Movie Quiz Pro</div>
+        <div style="font-size:.78rem;color:rgba(233,213,255,.45);margin-bottom:.3rem" id="certLabel">This certifies that</div>
+        <div class="cert-name" id="certName">—</div>
+        <div style="font-size:.8rem;color:rgba(233,213,255,.4);margin-bottom:.5rem" id="certGroup">—</div>
+        <div class="cert-score-big" id="certScore">0 pts</div>
+        <div style="font-size:.78rem;color:rgba(233,213,255,.4);margin-top:.3rem" id="certFrac">0 / 15 correct</div>
+        <div class="cert-footer" id="certFooter">Created by Ergashov Ismoiljon · 2024</div>
+      </div>
+      <button class="btn btn-cert" style="margin-top:1rem" onclick="dlCert()"><span id="dlbtxt">⬇ Download Certificate</span></button>
+    </div>
+    <div class="revwrap" id="revwrap">
+      <div class="revtitle">📋 <span id="revtitleTxt">Answer Review</span></div>
+      <div id="revbody"></div>
+    </div>
+    <div class="footer">🎬 <strong>Movie Quiz Pro</strong> &nbsp;·&nbsp; Created by <strong>Ergashov Ismoiljon</strong> &nbsp;·&nbsp; 2024</div>
+  </div>
+</div>
+
+<script>
+// ─── PARTICLES ───
+(()=>{
+  const c=document.getElementById('pts');
+  const cols=['#a855f7','#e879f9','#38bdf8','#fb7185','#818cf8','#fbbf24'];
+  for(let i=0;i<40;i++){
+    const p=document.createElement('div');p.className='pt';
+    const s=Math.random()*4+1.5;
+    p.style.cssText=`width:${s}px;height:${s}px;left:${Math.random()*100}%;background:${cols[~~(Math.random()*cols.length)]};animation-duration:${9+Math.random()*14}s;animation-delay:${Math.random()*10}s`;
+    c.appendChild(p);
+  }
+})();
+
+// ─── AUDIO ───
+let AC_=window.AudioContext||window.webkitAudioContext,actx=null;
+function gAC(){if(!actx&&AC_)actx=new AC_();return actx;}
+function tone(f,d,t='sine',v=.13){try{const a=gAC();if(!a)return;const o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);o.type=t;o.frequency.setValueAtTime(f,a.currentTime);g.gain.setValueAtTime(v,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+d);o.start();o.stop(a.currentTime+d);}catch(e){}}
+function sfxOk(){tone(523,.1);setTimeout(()=>tone(659,.1),95);setTimeout(()=>tone(784,.18),190);}
+function sfxNo(){tone(200,.09,'sawtooth',.07);setTimeout(()=>tone(150,.18,'sawtooth',.07),100);}
+function sfxTo(){tone(340,.07,'square',.05);setTimeout(()=>tone(260,.22,'square',.05),85);}
+function sfxNx(){tone(440,.07,'sine',.05);}
+
+// ─── TRANSLATIONS ───
+const T={
+  uz:{
+    lsub:"Davom etish uchun tilni tanlang",lconf:"Davom etish →",
+    rtitle:"Ro'yxatdan o'tish",rsub:"Ma'lumotlaringizni kiriting",
+    lname:"Ism va familiya",lgrp:"Guruh / Sinf",
+    nph:"Ismingiz...",gph:"Masalan: 10-A",rbbtn:"🚀 Testni boshlash",
+    brtxt:"Filmlar Testi",
+    slpts:"Ball",slc:"To'g'ri",slw:"Noto'g'ri",sll:"Qoldi",
+    pgof:"dan",tsec:"sek",
+    toban:"⏰ Vaqt tugadi!",nbtn:"Keyingisi →",fnbtn:"Natijani ko'rish 🎯",
+    diff:["Oson","O'rta","Qiyin"],
+    rfrac:"to'g'ri javob",rusr:"Qatnashchi:",
+    gmsgs:["🎉 Siz Film Ustasisiz!","🌟 Ajoyib natija!","👍 Yaxshi ish!","📚 Ko'proq o'rganing!"],
+    glbls:["A — A'lo","B — Yaxshi","C — Qoniqarli","D — Yaxshilash kerak"],
+    rslc:"To'g'ri",rslw:"Noto'g'ri",rslt:"Vaqt tugadi",
+    revbtn:"📋 Javoblar",revhide:"📋 Yashirish",revtitle:"Javoblar sharhi",
+    certbtn:"🏆 Sertifikat",certhide:"🏆 Yashirish",
+    restxt:"🔄 Qayta boshlash",
+    certSub:"Filmlar Testi",certLabel:"Qatnashuvchi:",
+    certFooter:"Ergashov Ismoiljon tomonidan · 2024",
+    dlbtxt:"⬇ Sertifikatni yuklash",
+    yourAns:"Javobingiz:",corrAns:"To'g'ri javob:",noAns:"Javob berilmadi",
+  },
+  en:{
+    lsub:"Choose your language to begin",lconf:"Continue →",
+    rtitle:"Registration",rsub:"Enter your details to start",
+    lname:"Full Name",lgrp:"Group / Class",
+    nph:"Your name...",gph:"e.g. 10-A",rbbtn:"🚀 Start Quiz",
+    brtxt:"Movies Quiz",
+    slpts:"Points",slc:"Correct",slw:"Wrong",sll:"Left",
+    pgof:"of",tsec:"sec",
+    toban:"⏰ Time's up!",nbtn:"Next →",fnbtn:"See Results 🎯",
+    diff:["Easy","Medium","Hard"],
+    rfrac:"correct answers",rusr:"Player:",
+    gmsgs:["🎉 You're a Movie Expert!","🌟 Amazing score!","👍 Good job!","📚 Keep learning!"],
+    glbls:["A — Excellent","B — Good","C — Average","D — Needs work"],
+    rslc:"Correct",rslw:"Wrong",rslt:"Timed Out",
+    revbtn:"📋 Review",revhide:"📋 Hide",revtitle:"Answer Review",
+    certbtn:"🏆 Certificate",certhide:"🏆 Hide",
+    restxt:"🔄 Play Again",
+    certSub:"Movie Quiz Pro",certLabel:"This certifies that",
+    certFooter:"Created by Ergashov Ismoiljon · 2024",
+    dlbtxt:"⬇ Download Certificate",
+    yourAns:"Your answer:",corrAns:"Correct:",noAns:"No answer given",
+  },
+  ru:{
+    lsub:"Выберите язык для начала",lconf:"Продолжить →",
+    rtitle:"Регистрация",rsub:"Введите ваши данные",
+    lname:"Имя и фамилия",lgrp:"Группа / Класс",
+    nph:"Ваше имя...",gph:"Напр. 10-А",rbbtn:"🚀 Начать тест",
+    brtxt:"Тест о фильмах",
+    slpts:"Баллы",slc:"Верно",slw:"Неверно",sll:"Осталось",
+    pgof:"из",tsec:"сек",
+    toban:"⏰ Время вышло!",nbtn:"Далее →",fnbtn:"Результаты 🎯",
+    diff:["Лёгкий","Средний","Сложный"],
+    rfrac:"правильных ответов",rusr:"Участник:",
+    gmsgs:["🎉 Вы эксперт по фильмам!","🌟 Отличный результат!","👍 Хорошая работа!","📚 Продолжайте учиться!"],
+    glbls:["A — Отлично","B — Хорошо","C — Удовлетворительно","D — Нужно улучшить"],
+    rslc:"Верно",rslw:"Неверно",rslt:"Время вышло",
+    revbtn:"📋 Обзор",revhide:"📋 Скрыть",revtitle:"Обзор ответов",
+    certbtn:"🏆 Сертификат",certhide:"🏆 Скрыть",
+    restxt:"🔄 Играть снова",
+    certSub:"Тест о фильмах",certLabel:"Настоящим подтверждается, что",
+    certFooter:"Создано Ergashov Ismoiljon · 2024",
+    dlbtxt:"⬇ Скачать сертификат",
+    yourAns:"Ваш ответ:",corrAns:"Правильно:",noAns:"Ответ не дан",
+  }
+};
+
+// ─── QUESTIONS ───
+const QS={
+  uz:[
+    {q:"\"Titanic\" (1997) filmida bosh rolni o'ynagan aktyor kim?",o:["Brad Pitt","Tom Hanks","Leonardo DiCaprio","Johnny Depp"],a:2,d:0,e:"Leonardo DiCaprio Jek Dawson rolini o'ynagan. Film 11 ta Oskar oldi."},
+    {q:"\"The Lion King\" (1994) multfilmidagi asosiy qahramonning ismi nima?",o:["Simba","Mufasa","Nala","Pumba"],a:0,d:0,e:"Simba — sherzoda, asosiy qahramon. Film Shekspir \"Gamlet\"idan ilhomlanib yaratilgan."},
+    {q:"\"Harry Potter\" filmlar seriyasida Garri Potterni kim o'ynadi?",o:["Rupert Grint","Tom Felton","Daniel Radcliffe","Orlando Bloom"],a:2,d:0,e:"Daniel Radcliffe barcha 8 ta filmda bosh rolni ijro etdi."},
+    {q:"\"The Godfather\" (1972) filmida Don Korleone rolini kim ijro etdi?",o:["Al Pacino","Robert De Niro","Marlon Brando","Jack Nicholson"],a:2,d:1,e:"Marlon Brando Oskar mukofotini oldi, lekin uni qabul qilishdan bosh tortdi."},
+    {q:"\"Inception\" (2010) filmining rejissori kim?",o:["Steven Spielberg","Christopher Nolan","James Cameron","Ridley Scott"],a:1,d:1,e:"Christopher Nolan \"Inception\"ni yozdi va rejissyorlik qildi."},
+    {q:"\"Avengers: Endgame\"da Iron Man rolini kim o'ynadi?",o:["Chris Evans","Chris Hemsworth","Robert Downey Jr.","Mark Ruffalo"],a:2,d:0,e:"Robert Downey Jr. Tony Stark/Iron Man rolini butun MCU davomida o'ynadi."},
+    {q:"\"Forrest Gump\"da \"Hayot — shirin quti\" degan so'zlarni kim aytadi?",o:["Jenny","Onasi","Forrest Gump","Leytnant Dan"],a:2,d:1,e:"Forrest onasidan eshitgan bu hikmatni film davomida takrorlaydi."},
+    {q:"\"Jurassic Park\"da dinozavrlar DNKsi qayerdan olingan?",o:["Muzlagan qon","Qazilma suyak","Asalaricha ichidagi chivin","Dengiz tubi"],a:2,d:1,e:"Qahraboda saqlanib qolgan chivindan qadimiy DNK olingan."},
+    {q:"\"The Dark Knight\" (2008) filmida Joker rolini kim o'ynadi?",o:["Jack Nicholson","Jared Leto","Heath Ledger","Joaquin Phoenix"],a:2,d:0,e:"Heath Ledger ushbu rol uchun vafotidan so'ng Oskar mukofotini oldi."},
+    {q:"\"Star Wars\"da Darth Vader ovozini kim berdi?",o:["George Lucas","Mark Hamill","James Earl Jones","Harrison Ford"],a:2,d:2,e:"James Earl Jones Darth Vader ovozini berdi, jismonan esa David Prowse o'ynadi."},
+    {q:"\"Schindler's List\" (1993) filmining rejissori kim?",o:["Martin Scorsese","Francis Ford Coppola","Steven Spielberg","Stanley Kubrick"],a:2,d:1,e:"Steven Spielberg bu film uchun birinchi \"Eng yaxshi rejissyor\" Oskarini qo'lga kiritdi."},
+    {q:"\"The Matrix\" (1999) filmida Neo rolini kim o'ynadi?",o:["Will Smith","Tom Cruise","Keanu Reeves","Brad Pitt"],a:2,d:0,e:"Keanu Reeves Neo rolini Will Smith rad etgach ijro etdi."},
+    {q:"\"Pulp Fiction\" (1994) filmining rejissori kim?",o:["David Fincher","Quentin Tarantino","Guy Ritchie","Martin Scorsese"],a:1,d:2,e:"Quentin Tarantino uni yozdi va rejissyorlik qildi. Film Kan festivalida \"Oltin palma\" oldi."},
+    {q:"\"Frozen\" (2013) multfilmida \"Let It Go\" qo'shig'ini kim kuyladi?",o:["Anna","Olaf","Kristoff","Elsa"],a:3,d:0,e:"Elsa bu mashhur qo'shiqni muzli qasrini qurish paytida kuyladi."},
+    {q:"\"Gladiator\" (2000) filmida Maksimus rolini kim o'ynadi?",o:["Gerard Butler","Brad Pitt","Russell Crowe","Mel Gibson"],a:2,d:1,e:"Russell Crowe Maksimus roli uchun \"Eng yaxshi erkak rol\" Oskarini oldi."},
+  ],
+  en:[
+    {q:"Who played Jack Dawson in 'Titanic' (1997)?",o:["Brad Pitt","Tom Hanks","Leonardo DiCaprio","Johnny Depp"],a:2,d:0,e:"Leonardo DiCaprio played Jack Dawson. The film won 11 Academy Awards."},
+    {q:"What is the lion cub's name in 'The Lion King' (1994)?",o:["Simba","Mufasa","Nala","Pumba"],a:0,d:0,e:"Simba is the main character, loosely inspired by Shakespeare's Hamlet."},
+    {q:"Who plays Harry Potter in the film series?",o:["Rupert Grint","Tom Felton","Daniel Radcliffe","Orlando Bloom"],a:2,d:0,e:"Daniel Radcliffe starred in all 8 Harry Potter films."},
+    {q:"Who played Don Corleone in 'The Godfather' (1972)?",o:["Al Pacino","Robert De Niro","Marlon Brando","Jack Nicholson"],a:2,d:1,e:"Marlon Brando won the Oscar but famously declined to accept it."},
+    {q:"Who directed 'Inception' (2010)?",o:["Steven Spielberg","Christopher Nolan","James Cameron","Ridley Scott"],a:1,d:1,e:"Christopher Nolan wrote and directed Inception, which won 4 Oscars."},
+    {q:"Who plays Iron Man in 'Avengers: Endgame' (2019)?",o:["Chris Evans","Chris Hemsworth","Robert Downey Jr.","Mark Ruffalo"],a:2,d:0,e:"Robert Downey Jr. portrayed Tony Stark across the entire MCU."},
+    {q:"In 'Forrest Gump', who says 'Life is like a box of chocolates'?",o:["Jenny","His grandmother","Forrest Gump","Lt. Dan"],a:2,d:1,e:"Forrest quotes this wisdom from his mother throughout the movie."},
+    {q:"In 'Jurassic Park' (1993), where did dinosaur DNA come from?",o:["Frozen blood","Fossil bones","Mosquito in amber","Ocean sediment"],a:2,d:1,e:"Ancient mosquitoes preserved in amber contained dinosaur blood DNA."},
+    {q:"Who played the Joker in 'The Dark Knight' (2008)?",o:["Jack Nicholson","Jared Leto","Heath Ledger","Joaquin Phoenix"],a:2,d:0,e:"Heath Ledger won a posthumous Oscar for Best Supporting Actor."},
+    {q:"Who voiced Darth Vader in 'Star Wars' (1977)?",o:["George Lucas","Mark Hamill","James Earl Jones","Harrison Ford"],a:2,d:2,e:"James Earl Jones voiced Vader while David Prowse played him physically."},
+    {q:"Who directed 'Schindler's List' (1993)?",o:["Martin Scorsese","F.F. Coppola","Steven Spielberg","Stanley Kubrick"],a:2,d:1,e:"Steven Spielberg won his first Best Director Oscar for this film."},
+    {q:"Who played Neo in 'The Matrix' (1999)?",o:["Will Smith","Tom Cruise","Keanu Reeves","Brad Pitt"],a:2,d:0,e:"Keanu Reeves got the role after Will Smith turned it down."},
+    {q:"Who directed 'Pulp Fiction' (1994)?",o:["David Fincher","Quentin Tarantino","Guy Ritchie","Martin Scorsese"],a:1,d:2,e:"Quentin Tarantino wrote and directed it. It won the Palme d'Or at Cannes."},
+    {q:"Which character sings 'Let It Go' in 'Frozen' (2013)?",o:["Anna","Olaf","Kristoff","Elsa"],a:3,d:0,e:"Elsa sings the iconic song as she builds her ice palace."},
+    {q:"Who played Maximus in 'Gladiator' (2000)?",o:["Gerard Butler","Brad Pitt","Russell Crowe","Mel Gibson"],a:2,d:1,e:"Russell Crowe won the Academy Award for Best Actor for this role."},
+  ],
+  ru:[
+    {q:"Кто сыграл Джека Доусона в «Титанике» (1997)?",o:["Брэд Питт","Том Хэнкс","Леонардо ДиКаприо","Джонни Депп"],a:2,d:0,e:"Леонардо ДиКаприо сыграл Джека. Фильм получил 11 Оскаров."},
+    {q:"Как зовут львёнка в «Короле Льве» (1994)?",o:["Симба","Муфаса","Нала","Пумба"],a:0,d:0,e:"Симба — главный герой, вдохновлённый «Гамлетом» Шекспира."},
+    {q:"Кто играет Гарри Поттера в серии фильмов?",o:["Руперт Гринт","Том Фелтон","Дэниэл Рэдклифф","Орландо Блум"],a:2,d:0,e:"Дэниэл Рэдклифф снялся во всех 8 фильмах о Гарри Поттере."},
+    {q:"Кто сыграл Дона Корлеоне в «Крёстном отце» (1972)?",o:["Аль Пачино","Роберт Де Ниро","Марлон Брандо","Джек Николсон"],a:2,d:1,e:"Марлон Брандо выиграл Оскар, но отказался его принять."},
+    {q:"Кто снял фильм «Начало» (Inception, 2010)?",o:["Спилберг","Кристофер Нолан","Джеймс Кэмерон","Ридли Скотт"],a:1,d:1,e:"Кристофер Нолан написал и снял «Начало», получившее 4 Оскара."},
+    {q:"Кто играет Железного человека в «Мстители: Финал»?",o:["Крис Эванс","Крис Хемсворт","Роберт Дауни мл.","Марк Руффало"],a:2,d:0,e:"Роберт Дауни мл. сыграл Тони Старка во всей киновселенной Marvel."},
+    {q:"В «Форресте Гампе» кто говорит «Жизнь — как коробка конфет»?",o:["Дженни","Бабушка","Форрест Гамп","Лейтенант Дэн"],a:2,d:1,e:"Форрест повторяет слова своей матери на протяжении всего фильма."},
+    {q:"В «Парке Юрского периода» откуда взяли ДНК динозавров?",o:["Замороженная кровь","Кости","Комар в янтаре","Морской ил"],a:2,d:1,e:"ДНК получили из крови в древнем комаре, сохранившемся в янтаре."},
+    {q:"Кто сыграл Джокера в «Тёмном рыцаре» (2008)?",o:["Джек Николсон","Джаред Лето","Хит Леджер","Хоакин Феникс"],a:2,d:0,e:"Хит Леджер получил посмертный Оскар за лучшую роль второго плана."},
+    {q:"Кто озвучивал Дарта Вейдера в «Звёздных войнах» (1977)?",o:["Джордж Лукас","Марк Хэмилл","Джеймс Эрл Джонс","Харрисон Форд"],a:2,d:2,e:"Джеймс Эрл Джонс озвучивал Вейдера, физически его играл Дэвид Проуз."},
+    {q:"Кто снял «Список Шиндлера» (1993)?",o:["Скорсезе","Коппола","Стивен Спилберг","Кубрик"],a:2,d:1,e:"Спилберг получил первый Оскар за режиссуру за этот фильм."},
+    {q:"Кто сыграл Нео в «Матрице» (1999)?",o:["Уилл Смит","Том Круз","Киану Ривз","Брэд Питт"],a:2,d:0,e:"Киану Ривз получил роль, от которой отказался Уилл Смит."},
+    {q:"Кто снял «Криминальное чтиво» (1994)?",o:["Дэвид Финчер","Квентин Тарантино","Гай Ричи","Скорсезе"],a:1,d:2,e:"Тарантино написал и снял фильм, получивший Золотую пальмовую ветвь."},
+    {q:"Кто поёт «Let It Go» в «Холодном сердце» (2013)?",o:["Анна","Олаф","Кристофф","Эльза"],a:3,d:0,e:"Эльза поёт эту песню, строя свой ледяной дворец."},
+    {q:"Кто сыграл Максимуса в «Гладиаторе» (2000)?",o:["Жерар Батлер","Брэд Питт","Рассел Кроу","Мел Гибсон"],a:2,d:1,e:"Расселл Кроу получил Оскар за лучшую мужскую роль."},
+  ]
+};
+
+// ─── STATE ───
+let lang='',uname='',ugrp='',cur=0,pts=0,corr=0,wrng=0,tout=0;
+let tv=30,tint=null,ans=false,revOpen=false,certOpen=false;
+let uAns=[];let qs=[];
+
+// ─── LANG ───
+function pickL(l){
+  lang=l;
+  document.querySelectorAll('.lbtn').forEach(b=>b.classList.remove('sel'));
+  document.getElementById('lb'+l).classList.add('sel');
+  document.getElementById('lconf').disabled=false;
+  document.getElementById('lconf').textContent=T[l].lconf;
+  document.getElementById('lsub').textContent=T[l].lsub;
+}
+function goReg(){
+  if(!lang)return;
+  const t=T[lang];
+  document.getElementById('rtitle').textContent=t.rtitle;
+  document.getElementById('rsub').textContent=t.rsub;
+  document.getElementById('lname').textContent=t.lname;
+  document.getElementById('lgrp').textContent=t.lgrp;
+  document.getElementById('iname').placeholder=t.nph;
+  document.getElementById('igrp').placeholder=t.gph;
+  document.getElementById('rbtxt').textContent=t.rbbtn;
+  off('langSc');on('regSc');
+}
+function chkReg(){
+  const n=document.getElementById('iname').value.trim();
+  const g=document.getElementById('igrp').value.trim();
+  document.getElementById('rbtn').disabled=!(n&&g);
+}
+
+// ─── BEGIN ───
+function begin(){
+  uname=document.getElementById('iname').value.trim();
+  ugrp=document.getElementById('igrp').value.trim();
+  qs=QS[lang];
+  cur=0;pts=0;corr=0;wrng=0;tout=0;uAns=[];
+  const t=T[lang];
+  document.getElementById('brtxt').textContent=t.brtxt;
+  document.getElementById('slpts').textContent=t.slpts;
+  document.getElementById('slc').textContent=t.slc;
+  document.getElementById('slw').textContent=t.slw;
+  document.getElementById('sll').textContent=t.sll;
+  document.getElementById('tsec').textContent=t.tsec;
+  document.getElementById('uav').textContent=uname.charAt(0).toUpperCase();
+  document.getElementById('uname').textContent=uname+' · '+ugrp;
+  off('regSc');on('qScreen');
+  renderQ();
+}
+
+// ─── RENDER QUESTION ───
+function renderQ(){
+  ans=false;
+  const q=qs[cur];const t=T[lang];
+  const dc=['d0','d1','d2'];
+  document.getElementById('qnpill').textContent='Q'+(cur+1);
+  document.getElementById('dpill').textContent=t.diff[q.d];
+  document.getElementById('dpill').className='dpill '+dc[q.d];
+  document.getElementById('qtxt').textContent=q.q;
+  document.getElementById('expb').style.display='none';
+  document.getElementById('toban').style.display='none';
+  document.getElementById('toban').textContent=t.toban;
+  document.getElementById('nbtn').style.display='none';
+  document.getElementById('nbtn').textContent=cur<qs.length-1?t.nbtn:t.fnbtn;
+  const pct=Math.round((cur/qs.length)*100);
+  document.getElementById('pgfill').style.width=pct+'%';
+  document.getElementById('pgtxt').textContent=(cur+1)+' '+t.pgof+' '+qs.length;
+  document.getElementById('pgpct').textContent=pct+'%';
+  document.getElementById('ll').textContent=qs.length-cur;
+  const lbls=['A','B','C','D'];
+  const ar=document.getElementById('oArea');ar.innerHTML='';
+  q.o.forEach((op,i)=>{
+    const b=document.createElement('button');
+    b.className='opt';b.id='o'+i;
+    b.innerHTML=`<span class="olbl">${lbls[i]}</span><span>${op}</span>`;
+    b.onclick=()=>pick(i);ar.appendChild(b);
+  });
+  startT();
+}
+
+// ─── TIMER ───
+function startT(){
+  clearInterval(tint);tv=30;updT(30);
+  tint=setInterval(()=>{tv--;updT(tv);if(tv<=0){clearInterval(tint);onTimeout();}},1000);
+}
+function updT(v){
+  const c=document.getElementById('tcirc'),n=document.getElementById('tnum');
+  c.style.strokeDashoffset=200*(1-v/30);n.textContent=v;
+  if(v>15){c.style.stroke='url(#tg)';n.style.color='#a855f7';}
+  else if(v>8){c.style.stroke='#fbbf24';n.style.color='#fbbf24';}
+  else{c.style.stroke='#f43f5e';n.style.color='#f43f5e';}
+}
+
+// ─── PICK ───
+function pick(i){
+  if(ans)return;ans=true;clearInterval(tint);
+  const q=qs[cur];
+  document.querySelectorAll('.opt').forEach(b=>b.disabled=true);
+  const ok=i===q.a;
+  if(ok){document.getElementById('o'+i).classList.add('correct');pts+=q.d===0?5:q.d===1?10:15;corr++;sfxOk();flash(true);}
+  else{document.getElementById('o'+i).classList.add('wrong');document.getElementById('o'+q.a).classList.add('correct');wrng++;sfxNo();flash(false);}
+  document.getElementById('lpts').textContent=pts;
+  document.getElementById('lc').textContent=corr;
+  document.getElementById('lw').textContent=wrng;
+  document.getElementById('expb').textContent=q.e;
+  document.getElementById('expb').style.display='block';
+  document.getElementById('nbtn').style.display='block';
+  uAns[cur]={i,ok,to:false};
+}
+function onTimeout(){
+  if(ans)return;ans=true;
+  const q=qs[cur];
+  document.querySelectorAll('.opt').forEach(b=>b.disabled=true);
+  document.getElementById('o'+q.a).classList.add('correct');
+  document.getElementById('toban').style.display='block';
+  document.getElementById('expb').textContent=q.e;
+  document.getElementById('expb').style.display='block';
+  document.getElementById('nbtn').style.display='block';
+  wrng++;tout++;sfxTo();
+  document.getElementById('lw').textContent=wrng;
+  uAns[cur]={i:-1,ok:false,to:true};
+}
+function flash(ok){
+  const f=document.getElementById('fl');
+  f.className='flash '+(ok?'flc':'flw');f.style.opacity='.55';
+  setTimeout(()=>f.style.opacity='0',280);
+}
+
+// ─── NEXT ───
+function nextQ(){
+  sfxNx();
+  const qc=document.getElementById('qcard');
+  qc.style.transition='all .26s ease';
+  qc.style.opacity='0';qc.style.transform='translateX(-28px)';
+  setTimeout(()=>{
+    qc.style.transition='none';qc.style.opacity='1';qc.style.transform='translateX(22px)';
+    cur++;
+    if(cur>=qs.length){showResult();return;}
+    renderQ();
+    requestAnimationFrame(()=>{qc.style.transition='all .32s cubic-bezier(.4,0,.2,1)';qc.style.transform='translateX(0)';});
+  },260);
+}
+
+// ─── RESULT ───
+function showResult(){
+  clearInterval(tint);
+  off('qScreen');on('rScreen');
+  const t=T[lang];
+  const pct=Math.round((corr/qs.length)*100);
+  const gi=pct>=85?0:pct>=65?1:pct>=45?2:3;
+  const gc=['ga','gb','gc2','gd'];
+  document.getElementById('remo').textContent=['🏆','🌟','👍','📚'][gi];
+  document.getElementById('rpts').textContent=pts+' pts';
+  document.getElementById('rfrac').textContent=corr+'/'+qs.length+' '+t.rfrac;
+  document.getElementById('rmsg').textContent=t.gmsgs[gi];
+  document.getElementById('rusr').textContent=t.rusr+' '+uname+' · '+ugrp;
+  document.getElementById('rchip').textContent=t.glbls[gi];
+  document.getElementById('rchip').className='gchip '+gc[gi];
+  document.getElementById('rsc').textContent=corr;
+  document.getElementById('rsw').textContent=wrng-tout;
+  document.getElementById('rst').textContent=tout;
+  document.getElementById('rslc').textContent=t.rslc;
+  document.getElementById('rslw').textContent=t.rslw;
+  document.getElementById('rslt').textContent=t.rslt;
+  document.getElementById('revttxt').textContent=t.revbtn;
+  document.getElementById('certttxt').textContent=t.certbtn;
+  document.getElementById('restxt').textContent=t.restxt;
+  document.getElementById('revtitleTxt').textContent=t.revtitle;
+  document.getElementById('certSub').textContent=t.certSub;
+  document.getElementById('certLabel').textContent=t.certLabel;
+  document.getElementById('certName').textContent=uname;
+  document.getElementById('certGroup').textContent=ugrp;
+  document.getElementById('certScore').textContent=pts+' pts';
+  document.getElementById('certFrac').textContent=corr+'/'+qs.length+' '+t.rfrac;
+  document.getElementById('certFooter').textContent=t.certFooter;
+  document.getElementById('dlbtxt').textContent=t.dlbtxt;
+  buildRev();
+}
+function buildRev(){
+  const t=T[lang];const lbls=['A','B','C','D'];
+  let h='';
+  qs.forEach((q,i)=>{
+    const ua=uAns[i];
+    let cls='ri-w',ic='❌';
+    if(ua&&ua.ok){cls='ri-c';ic='✅';}
+    else if(ua&&ua.to){cls='ri-t';ic='⏰';}
+    h+=`<div class="ritem ${cls}"><div class="riq">${ic} ${i+1}. ${q.q}</div>`;
+    if(ua&&ua.to){h+=`<div class="ria">${t.noAns}</div>`;}
+    else if(ua){
+      h+=`<div class="ria">${t.yourAns} <strong>${ua.i>=0?lbls[ua.i]+'. '+q.o[ua.i]:'—'}</strong></div>`;
+      if(!ua.ok)h+=`<div class="ria">${t.corrAns} <strong>${lbls[q.a]+'. '+q.o[q.a]}</strong></div>`;
+    }
+    h+=`<div class="rie">${q.e}</div></div>`;
+  });
+  document.getElementById('revbody').innerHTML=h;
+}
+function togRev(){
+  revOpen=!revOpen;
+  const t=T[lang];
+  document.getElementById('revwrap').style.display=revOpen?'block':'none';
+  document.getElementById('revttxt').textContent=revOpen?t.revhide:t.revbtn;
+}
+function togCert(){
+  certOpen=!certOpen;
+  const t=T[lang];
+  document.getElementById('certPrev').style.display=certOpen?'block':'none';
+  document.getElementById('certttxt').textContent=certOpen?t.certhide:t.certbtn;
+}
+
+// ─── DOWNLOAD CERTIFICATE (Canvas-based PDF-like image) ───
+function dlCert(){
+  const cvs=document.createElement('canvas');
+  cvs.width=800;cvs.height=560;
+  const ctx=cvs.getContext('2d');
+  // bg
+  const bg=ctx.createLinearGradient(0,0,800,560);
+  bg.addColorStop(0,'#0d0618');bg.addColorStop(.5,'#1a0a2e');bg.addColorStop(1,'#0d0618');
+  ctx.fillStyle=bg;ctx.fillRect(0,0,800,560);
+  // border glow
+  ctx.strokeStyle='rgba(168,85,247,0.6)';ctx.lineWidth=3;
+  ctx.roundRect(20,20,760,520,20);ctx.stroke();
+  ctx.strokeStyle='rgba(232,121,249,0.25)';ctx.lineWidth=1;
+  ctx.roundRect(28,28,744,504,16);ctx.stroke();
+  // emoji
+  ctx.font='72px serif';ctx.textAlign='center';ctx.fillText('🏆',400,110);
+  // title
+  ctx.font='bold 38px Segoe UI,sans-serif';
+  const grd=ctx.createLinearGradient(200,0,600,0);
+  grd.addColorStop(0,'#e879f9');grd.addColorStop(.5,'#a855f7');grd.addColorStop(1,'#38bdf8');
+  ctx.fillStyle=grd;ctx.fillText('Certificate of Completion',400,170);
+  // subtitle
+  ctx.font='16px Segoe UI,sans-serif';ctx.fillStyle='rgba(233,213,255,0.45)';
+  ctx.fillText('MOVIE QUIZ PRO',400,198);
+  // divider
+  ctx.strokeStyle='rgba(168,85,247,0.4)';ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(150,218);ctx.lineTo(650,218);ctx.stroke();
+  // label
+  ctx.font='15px Segoe UI,sans-serif';ctx.fillStyle='rgba(233,213,255,0.5)';
+  ctx.fillText(T[lang].certLabel,400,250);
+  // name
+  ctx.font='bold 36px Segoe UI,sans-serif';ctx.fillStyle='#f1e8ff';
+  ctx.fillText(uname,400,298);
+  // group
+  ctx.font='16px Segoe UI,sans-serif';ctx.fillStyle='rgba(233,213,255,0.45)';
+  ctx.fillText(ugrp,400,326);
+  // score
+  const sg=ctx.createLinearGradient(300,350,500,350);
+  sg.addColorStop(0,'#fbbf24');sg.addColorStop(1,'#f59e0b');
+  ctx.font='bold 52px Segoe UI,sans-serif';ctx.fillStyle=sg;
+  ctx.fillText(pts+' pts',400,390);
+  ctx.font='16px Segoe UI,sans-serif';ctx.fillStyle='rgba(233,213,255,0.4)';
+  ctx.fillText(corr+'/'+qs.length+' '+T[lang].rfrac,400,418);
+  // divider
+  ctx.strokeStyle='rgba(168,85,247,0.3)';ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(150,440);ctx.lineTo(650,440);ctx.stroke();
+  // footer
+  ctx.font='13px Segoe UI,sans-serif';ctx.fillStyle='rgba(233,213,255,0.3)';
+  ctx.fillText('Created by Ergashov Ismoiljon  ·  2024',400,475);
+  ctx.fillText(new Date().toLocaleDateString(),400,500);
+  // download
+  const a=document.createElement('a');
+  a.href=cvs.toDataURL('image/png');
+  a.download=`certificate_${uname.replace(/\s/g,'_')}.png`;
+  a.click();
+}
+
+// ─── RESTART ───
+function doRestart(){
+  revOpen=false;certOpen=false;lang='';
+  off('rScreen');
+  document.getElementById('revwrap').style.display='none';
+  document.getElementById('certPrev').style.display='none';
+  document.querySelectorAll('.lbtn').forEach(b=>b.classList.remove('sel'));
+  document.getElementById('lconf').disabled=true;
+  document.getElementById('lconf').textContent='Continue →';
+  document.getElementById('lsub').textContent='Choose your language to begin';
+  document.getElementById('iname').value='';document.getElementById('igrp').value='';
+  document.getElementById('rbtn').disabled=true;
+  on('langSc');
+}
+
+function on(id){document.getElementById(id).classList.add('on');}
+function off(id){document.getElementById(id).classList.remove('on');document.getElementById(id).style.display='';}
+</script>
+</body>
+</html>
